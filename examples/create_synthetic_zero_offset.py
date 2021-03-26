@@ -14,12 +14,12 @@ import auralib as aura
 from scipy.interpolate import interp1d
 
 # load vp-vs-rho logs
-infile = r'C:\Users\wesha\Dropbox\data\111131305124W300.las'
+infile = r'D:\SERVICE\Tallman\04_RokDoc\exports\las\111041205125W300_MD.las'
 
 buf = aura.las.LASReader(infile)
 md = buf.curves['DEPT']
-vp = 1e6/buf.curves['AC_GGG']
-rho = buf.curves['DEN'] * 0.001
+vp = buf.curves['Vp_SYN']
+rho = buf.curves['Rho_SYN']
 
 # 1) Strip leading and trailing nulls from Vp and Rho logs
 
@@ -27,8 +27,8 @@ leading_vp = np.argmin(np.isnan(vp))
 leading_vp_idx = np.arange(leading_vp)
 vp1 = np.delete(vp, leading_vp_idx)
 
-trailing_vp = np.argmin(np.isnan(vp[::-1]))
-trailing_vp_idx = np.arange(-trailing_vp, 0)
+trailing_vp = np.argmin(~np.isnan(vp1))
+trailing_vp_idx = np.arange(trailing_vp, len(vp1))
 vp1 = np.delete(vp1, trailing_vp_idx)
 vp1z = np.delete(np.delete(md, leading_vp_idx), trailing_vp_idx)
 
@@ -36,8 +36,8 @@ leading_rho = np.argmin(np.isnan(rho))
 leading_rho_idx = np.arange(leading_rho)
 rho1 = np.delete(rho, leading_rho_idx)
 
-trailing_rho = np.argmin(np.isnan(rho[::-1]))
-trailing_rho_idx = np.arange(-trailing_rho, 0)
+trailing_rho = np.argmin(~np.isnan(rho1))
+trailing_rho_idx = np.arange(trailing_rho, 0)
 rho1 = np.delete(rho1, trailing_rho_idx)
 rho1z = np.delete(np.delete(md, leading_rho_idx), trailing_rho_idx)
 
@@ -66,7 +66,7 @@ sm_len_samp = 51
 ai_syn_sm = aura.utils.smooth_log(ai_syn, sm_len_samp)
 
 # do some despiking of the AI log
-if True:
+if False:
     spike_tol = 1000
     idx = np.nonzero((ai_syn > ai_syn_sm+spike_tol) | (ai_syn < ai_syn_sm-spike_tol))
     ai_syn[idx] = np.nan
@@ -124,9 +124,9 @@ rpp_syn_sm_t = np.hstack([0, rpp_syn_sm_t])
 
 
 # 6) Create a wavelet
-f1 = 8.0
+f1 = 5.0
 f2 = 12.0
-f3 = 100.0
+f3 = 105.0
 f4 = 125.0
 phase = 0.0
 wvlt_length_samp = 75
@@ -163,12 +163,12 @@ for i in range(1, nc):
 # plot original AI logs in TWT but sampled in Depth
 ax[0].plot(ai_syn, twt_dz, c='k', lw=0.75)
 ax[0].plot(ai_syn_sm, twt_dz, c='r', lw=2)
-ax[0].set_xlim(3000, 10000)
+#ax[0].set_xlim(3000, 10000)
 ax[0].set_xlabel('AI\n(m/s*g/cc)')
 
 # plot upscaled AI log sampled in TWT
 ax[1].step(ai_syn_sm_t, twt_dt, where='pre', c='r')
-ax[1].set_xlim(3000, 10000)
+#ax[1].set_xlim(3000, 10000)
 ax[1].set_xlabel('AI\n(m/s*g/cc)')
 
 # plot reflectivity series
@@ -178,7 +178,7 @@ ax[2].set_xlim(-0.5, 0.5)
 ax[2].set_xlabel('Refl. Coeff.\n(unitless)')
 
 # plot wavelet
-wvlt_t2 = wvlt_t + 0.5
+wvlt_t2 = wvlt_t + 0.4
 aura.syn.plot_wigva(ax[3], wvlt_a, wvlt_t2, repeat=1)
 ax[3].set_xlabel('Wavelet\n(amplitude)')
 
@@ -191,7 +191,7 @@ for each in ax:
     each.invert_yaxis()
 
 aura.plot.format_log_axes(ax, '')
-ax[0].set_ylim(0.7, 0.3)
+#ax[0].set_ylim(1, 0.0)
 
 curs = MultiCursor(fig.canvas, ax, horizOn=True, vertOn=False, c='k', ls='-', lw=1)
 plt.show()
